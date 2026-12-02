@@ -722,3 +722,27 @@
     el.querySelector('.film__x').focus({ preventScroll: true });
   });
 })();
+
+/* ── 실제 납품 장면 롤링 (2026-12-02 업무표 #130) — 고객 채널 최종본 7곳에서 4초씩(28초, 2.4MB, 소리 없음).
+      원본·인코딩은 나스 4.마케팅관리/2.마케팅/회사소개영상/_작업/홈페이지롤링/. 영상·포스터는 구간이 화면 가까이 올 때만 받고,
+      화면 밖이면 멈춘다. 움직임 줄이기 설정이면 포스터만 보이고 직접 눌러 재생 */
+(function () {
+  const v = document.querySelector('.reel__v');
+  if (!v) return;
+  const SEG = 4, LIST = [
+    ['이바다이야기', '잇몸치료 시연'], ['간병의사 김남균', '간병보험'], ['간병의사 김남균', '간병비 국가지원'],
+    ['말많은 의사', '둥근 얼굴 추천 시술'], ['친절한 송이씨', '피부과 직원이 쓰는 화장품'], ['우선이선우', '추천 시술 BEST 5'], ['김반석입니다', '사랑니 발치 시기']
+  ];
+  const ch = document.querySelector('[data-reel-ch]'), ep = document.querySelector('[data-reel-ep]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = 0, loaded = false;
+  v.addEventListener('timeupdate', () => {
+    const i = Math.min(LIST.length - 1, Math.floor(v.currentTime / SEG));
+    if (i !== cur) { cur = i; ch.textContent = LIST[i][0]; ep.textContent = LIST[i][1]; }
+  });
+  const load = () => { if (loaded) return; loaded = true; v.poster = v.dataset.poster; v.src = v.dataset.src; if (reduced) v.controls = true; };
+  const play = () => { load(); const p = v.play(); if (p && p.catch) p.catch(() => { v.controls = true; }); };
+  if (!('IntersectionObserver' in window)) { load(); if (!reduced) play(); return; }
+  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) load(); }), { rootMargin: '600px 0px' }).observe(v);
+  if (!reduced) new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) play(); else v.pause(); }), { threshold: 0.25 }).observe(v);
+})();
